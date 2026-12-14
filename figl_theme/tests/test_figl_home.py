@@ -228,6 +228,17 @@ class TestDashboardOverride(LauncherTestCase):
         self.assertIn("Secret Ops", content)
         self.assertIn("figl_theme/css/figl-home.css", content)
 
+    def test_launcher_is_a_standard_dashboard_widget(self):
+        self.client.force_login(self.officer)
+        response = self.client.get(reverse("authentication:dashboard"))
+        self.assertTemplateUsed(response, "framework/dashboard/widget-title.html")
+        content = response.content.decode()
+        self.assertIn('id="figl-dashboard-panel-launcher" class="col-12 mb-3"', content)
+        # The launcher shares one row with the dashboard_hook panels
+        row = content.index('class="row figl-home-panels"')
+        self.assertLess(row, content.index('id="figl-dashboard-panel-launcher"'))
+        self.assertLess(row, content.index('id="test-officer-panel"'))
+
     def test_dashboard_panels_still_rendered(self):
         self.client.force_login(self.member)
         response = self.client.get(reverse("authentication:dashboard"))

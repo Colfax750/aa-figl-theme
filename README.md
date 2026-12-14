@@ -4,7 +4,7 @@ Sci-fi teal and red theme inspired by Flying Dangerous.
 
 ## Requirements
 
-- Alliance Auth 4.x or 5.x (tested with 4.13 and 5.6)
+- Alliance Auth 4.x or 5.x (tested with 4.13 and 5.7.1)
 - Django 4.2+ (Alliance Auth 5 uses Django 5.2)
 
 ## Install (AA project)

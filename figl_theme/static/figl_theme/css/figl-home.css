@@ -10,9 +10,6 @@
     --figl-home-dim: var(--figl-slate-muted, #94a3b8);
     --figl-home-accent: var(--figl-teal-strong, #2db3a6);
 
-    max-width: 1240px;
-    margin: 0 auto;
-    padding-inline: 12px;
     color: var(--figl-home-ink);
 }
 
@@ -110,17 +107,11 @@
 
 /* Search bar */
 .figl-home-bar {
-    position: sticky;
-    top: 0;
-    z-index: 5;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
-    margin: 16px 0 20px;
-    padding: 10px 0;
-    background: color-mix(in srgb, var(--figl-slate-bg, #090a0f) 88%, transparent);
-    backdrop-filter: blur(6px);
+    margin: 0 0 20px;
 }
 
 .figl-home-search {
@@ -299,8 +290,9 @@
     margin-left: auto;
 }
 
-.figl-home-hooks {
-    margin-top: 24px;
+/* Launcher card + dashboard_hook panels share one Bootstrap row, like AA's dashboard */
+.figl-home-panels {
+    margin-top: 1rem;
 }
 
 .figl-home-t {

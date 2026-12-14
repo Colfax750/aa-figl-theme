@@ -63,42 +63,55 @@
             </div>
         </header>
 
-        <div class="figl-home-bar">
-            <label class="figl-home-search">
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input id="figl-home-q" type="search" placeholder="{% translate 'Find a page — try “timers” or “audit”' %}" aria-label="{% translate 'Find a page' %}" autocomplete="off">
-                <kbd>/</kbd>
-            </label>
-            <nav class="figl-home-jump" aria-label="{% translate 'Sections' %}">
-                {% for section in sections %}
-                    <a href="#figl-home-{{ section.id }}">{{ section.name }}</a>
-                {% endfor %}
-            </nav>
-        </div>
+        <div class="row figl-home-panels">
+            {% if sections %}
+                {# Standard Alliance Auth dashboard widget markup (AA framework docs) #}
+                <div id="figl-dashboard-panel-launcher" class="col-12 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            {% translate "Find a page" as widget_title %}
+                            {% include "framework/dashboard/widget-title.html" with title=widget_title %}
 
-        <div class="figl-home-grid" id="figl-home-grid">
-            {% for section in sections %}
-                <section class="figl-home-bay figl-home-c-{{ section.color }}" id="figl-home-{{ section.id }}" data-name="{{ section.name|lower }}">
-                    <h2>
-                        <i class="figl-home-ico" aria-hidden="true"><span class="{{ section.icon }}"></span></i>
-                        {{ section.name }}
-                        <small class="figl-home-count">{{ section.items|length }}</small>
-                    </h2>
-                    <ul>
-                        {% for item in section.items %}
-                            {{ item }}
-                        {% endfor %}
-                    </ul>
-                </section>
-            {% endfor %}
-        </div>
+                            <div class="figl-home-bar">
+                                <label class="figl-home-search">
+                                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                    <input id="figl-home-q" type="search" placeholder="{% translate 'Find a page — try “timers” or “audit”' %}" aria-label="{% translate 'Find a page' %}" autocomplete="off">
+                                    <kbd>/</kbd>
+                                </label>
+                                <nav class="figl-home-jump" aria-label="{% translate 'Sections' %}">
+                                    {% for section in sections %}
+                                        <a href="#figl-home-{{ section.id }}">{{ section.name }}</a>
+                                    {% endfor %}
+                                </nav>
+                            </div>
 
-        <div class="figl-home-empty" id="figl-home-empty" hidden>
-            <b>{% translate "No page matches that" %}</b>
-            {% translate "Try a shorter word, or press Esc to clear the search." %}
-        </div>
+                            <div class="figl-home-grid" id="figl-home-grid">
+                                {% for section in sections %}
+                                    <section class="figl-home-bay figl-home-c-{{ section.color }}" id="figl-home-{{ section.id }}" data-name="{{ section.name|lower }}">
+                                        <h2>
+                                            <i class="figl-home-ico" aria-hidden="true"><span class="{{ section.icon }}"></span></i>
+                                            {{ section.name }}
+                                            <small class="figl-home-count">{{ section.items|length }}</small>
+                                        </h2>
+                                        <ul>
+                                            {% for item in section.items %}
+                                                {{ item }}
+                                            {% endfor %}
+                                        </ul>
+                                    </section>
+                                {% endfor %}
+                            </div>
 
-        <div class="row figl-home-hooks">
+                            <div class="figl-home-empty" id="figl-home-empty" hidden>
+                                <b>{% translate "No page matches that" %}</b>
+                                {% translate "Try a shorter word, or press Esc to clear the search." %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            {# Every dashboard_hook panel: admin status, characters, membership, app panels #}
             {% for dash in views %}
                 {{ dash|safe }}
             {% endfor %}
