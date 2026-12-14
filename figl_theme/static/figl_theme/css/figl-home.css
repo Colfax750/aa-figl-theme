@@ -35,6 +35,25 @@
     height: 100%;
 }
 
+/* Alliance logo on the right of the banner; the clock sits to its left */
+.figl-home-hero {
+    --figl-home-logo-h: 200px;
+    --figl-home-logo-w: calc(var(--figl-home-logo-h) * 413 / 627); /* logo aspect ratio */
+    --figl-home-logo-gap: clamp(16px, 3vw, 32px);
+}
+
+.figl-home-logo {
+    position: absolute;
+    top: 50%;
+    right: var(--figl-home-logo-gap);
+    width: var(--figl-home-logo-w);
+    height: var(--figl-home-logo-h);
+    transform: translateY(-50%);
+    opacity: 0.9;
+    pointer-events: none;
+    user-select: none;
+}
+
 .figl-home-hero-inner {
     position: relative;
     display: flex;
@@ -44,6 +63,8 @@
     gap: 16px 32px;
     min-height: 220px;
     padding: 28px clamp(16px, 3vw, 32px);
+    /* keep the title and clock clear of the logo */
+    padding-right: calc(var(--figl-home-logo-w) + var(--figl-home-logo-gap) + 24px);
 }
 
 .figl-home-hero h1 {
@@ -102,6 +123,19 @@
 @media (max-width: 600px) {
     .figl-home-clock {
         text-align: left;
+    }
+
+    /* No room beside the logo on phones: let the text run over a faded logo */
+    .figl-home-hero-inner {
+        padding-right: clamp(16px, 3vw, 32px);
+    }
+
+    .figl-home-logo {
+        opacity: 0.35;
+    }
+
+    .figl-home-hero-inner {
+        text-shadow: 0 1px 3px #000;
     }
 }
 

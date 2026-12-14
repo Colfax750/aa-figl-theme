@@ -31,16 +31,13 @@
                 <defs>
                     <radialGradient id="figl-home-neb" cx="70%" cy="20%" r="70%"><stop offset="0" stop-color="#1d5d62" stop-opacity=".75"/><stop offset="1" stop-color="#06100f" stop-opacity="0"/></radialGradient>
                     <radialGradient id="figl-home-neb2" cx="15%" cy="90%" r="50%"><stop offset="0" stop-color="#24365e" stop-opacity=".6"/><stop offset="1" stop-color="#06100f" stop-opacity="0"/></radialGradient>
-                    <linearGradient id="figl-home-pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fe0d4"/><stop offset=".35" stop-color="#1b7d76"/><stop offset="1" stop-color="#062221"/></linearGradient>
                 </defs>
                 <rect width="1200" height="240" fill="#06100f"/>
                 <rect width="1200" height="240" fill="url(#figl-home-neb)"/>
                 <rect width="1200" height="240" fill="url(#figl-home-neb2)"/>
                 <g id="figl-home-stars"></g>
-                <circle cx="1040" cy="330" r="230" fill="url(#figl-home-pl)"/>
-                <circle cx="1040" cy="330" r="230" fill="none" stroke="#bff3ec" stroke-opacity=".55" stroke-width="2"/>
-                <ellipse cx="1040" cy="330" rx="330" ry="40" fill="none" stroke="#7fe0d4" stroke-opacity=".35" stroke-width="3" transform="rotate(-12 1040 330)"/>
             </svg>
+            <img class="figl-home-logo" src="{% static 'figl_theme/img/figl-logo.png' %}" alt="" aria-hidden="true">
             <div class="figl-home-hero-inner">
                 <div>
                     <h1>{{ title }}</h1>
