@@ -90,6 +90,28 @@ INSTALLED_APPS += [
     PACKAGE,
 ]
 
+# Alliance Auth 4 / 5 differences, so the tests run on both
+# (CI installs the latest Alliance Auth).
+from importlib import import_module
+from importlib.util import find_spec
+
+if find_spec("bootstrapform") is None:  # dropped in AA 5
+    INSTALLED_APPS.remove("bootstrapform")
+
+if find_spec("allianceauth.admin_status") is not None:  # added in AA 5
+    INSTALLED_APPS.insert(
+        INSTALLED_APPS.index("allianceauth.authentication"), "allianceauth.admin_status"
+    )
+
+if hasattr(import_module("allianceauth.middleware"), "DeviceDetectionMiddleware"):
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index(
+            "allianceauth.authentication.middleware.UserSettingsMiddleware"
+        )
+        + 1,
+        "allianceauth.middleware.DeviceDetectionMiddleware",
+    )
+
 TEMPLATES[0]["DIRS"].insert(0, os.path.join(BASE_DIR, "figl_theme", "templates"))
 
 # By default, apps are prevented from having public views for security reasons.

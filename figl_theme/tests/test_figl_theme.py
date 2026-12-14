@@ -152,9 +152,12 @@ class TestFiglTheme(TestCase):
 
         context = Context({"user": DummyUser()})
 
-        # Test resolving in current environment (takes user_pk)
+        # AA 4 takes the user's pk in the URL, AA 5 doesn't
         resolved_url = figl_theme_tags.figl_notifications_count_url(context)
-        self.assertEqual(resolved_url, "/user_notifications_count/1/")
+        self.assertIn(
+            resolved_url,
+            ("/user_notifications_count/1/", "/user_notifications_count/"),
+        )
 
         # Test resolving when 0-arg reverse succeeds (newer Alliance Auth)
         with patch("figl_theme.templatetags.figl_theme_tags.reverse") as mock_reverse:

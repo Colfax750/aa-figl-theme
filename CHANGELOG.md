@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Dashboard override (`authentication/dashboard.html`): a banner with the EVE clock and header links, and a searchable launcher above the usual dashboard panels
 - The launcher is built from Alliance Auth's side menu: menu folders become sections, and items are shown or hidden by the same rules (hidden flag, each app's own permission check)
 - `FIGL_HOME_TITLE` and `FIGL_HOME_TAGLINE` settings for the banner
+- On Alliance Auth 5, menu links restricted to certain permissions in the admin are hidden from the launcher for users without them, as in the side menu
+- Tests run on Alliance Auth 4 and 5
 
 ## [0.0.1] - 2026-2-8
 

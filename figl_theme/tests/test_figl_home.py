@@ -3,6 +3,9 @@ Figl Theme home page tests: the launcher on Alliance Auth's dashboard
 """
 
 # Standard Library
+from contextlib import ExitStack
+from importlib import import_module
+from unittest import skipUnless
 from unittest.mock import patch
 
 # Django
@@ -12,6 +15,7 @@ from django.urls import reverse
 
 # Alliance Auth
 from allianceauth import hooks
+from allianceauth.hooks import DashboardItemHook
 from allianceauth.menu.core import menu_item_hooks, smart_sync
 from allianceauth.menu.hooks import MenuItemHook
 from allianceauth.menu.models import MenuItem
@@ -21,7 +25,17 @@ from allianceauth.tests.auth_utils import AuthUtils
 from figl_theme.home import build_launcher
 
 GATED_PERM = "auth.view_user"
-ADMIN_STATUS = "allianceauth.templatetags.admin_status"
+# AA 4 / AA 5 locations of the admin panel template tags
+ADMIN_STATUS_MODULES = (
+    "allianceauth.admin_status.templatetags.admin_status",
+    "allianceauth.templatetags.admin_status",
+)
+# Admin panel helpers that call GitLab (releases, announcements) or Redis
+ADMIN_STATUS_NETWORK = (
+    "_current_notifications",
+    "_current_version_summary",
+    "_celery_stats",
+)
 
 
 class GatedMenuItem(MenuItemHook):
@@ -42,6 +56,37 @@ def _register_gated_hook():
     return GatedMenuItem()
 
 
+class OfficersOnlyPanel(DashboardItemHook):
+    """A test dashboard panel that, like AA's admin panels, is for some users only."""
+
+    def __init__(self):
+        DashboardItemHook.__init__(self, self.panel, 1)
+
+    @staticmethod
+    def panel(request):
+        if request.user.has_perm(GATED_PERM):
+            return '<div id="test-officer-panel">Officer panel</div>'
+        return ""
+
+
+def _register_officer_panel():
+    return OfficersOnlyPanel()
+
+
+def _offline_admin_status() -> ExitStack:
+    """Stop AA's admin panels from calling GitLab and Redis during tests."""
+    stack = ExitStack()
+    for name in ADMIN_STATUS_MODULES:
+        try:
+            module = import_module(name)
+        except ImportError:
+            continue
+        for attr in ADMIN_STATUS_NETWORK:
+            if hasattr(module, attr):
+                stack.enter_context(patch.object(module, attr, return_value={}))
+    return stack
+
+
 def _labels(sections) -> str:
     return " ".join(str(item) for section in sections for item in section.items)
 
@@ -54,10 +99,12 @@ class LauncherTestCase(TestCase):
         super().setUpClass()
         hooks.get_hooks("menu_item_hook")  # make sure the registry is loaded
         hooks.register("menu_item_hook", _register_gated_hook)
+        hooks.register("dashboard_hook", _register_officer_panel)
 
     @classmethod
     def tearDownClass(cls):
         hooks._hooks["menu_item_hook"].remove(_register_gated_hook)
+        hooks._hooks["dashboard_hook"].remove(_register_officer_panel)
         smart_sync.reset_menu_items_sync()
         super().tearDownClass()
 
@@ -138,6 +185,22 @@ class TestBuildLauncher(LauncherTestCase):
         self.assertIn('href="https://wiki.example.com/"', html)
         self.assertIn('target="_blank"', html)
 
+    @skipUnless(
+        hasattr(MenuItem, "user_has_access"), "menu permissions need Alliance Auth 5+"
+    )
+    def test_link_item_permissions_respected(self):
+        link = MenuItem.objects.create(
+            text="Officer Wiki", url="https://o.example.com/"
+        )
+        app_label, codename = GATED_PERM.split(".")
+        # AA 5 menu items use Alliance Auth's own Permission model
+        perm_model = MenuItem.permissions.field.related_model
+        link.permissions.add(
+            perm_model.objects.get(content_type__app_label=app_label, codename=codename)
+        )
+        self.assertNotIn("Officer Wiki", _labels(self.launcher_for(self.member)))
+        self.assertIn("Officer Wiki", _labels(self.launcher_for(self.officer)))
+
 
 class TestDashboardOverride(LauncherTestCase):
     """The launcher replaces nothing: it sits on AA's own dashboard."""
@@ -163,23 +226,26 @@ class TestDashboardOverride(LauncherTestCase):
         self.assertIn("Secret Ops", content)
         self.assertIn("figl_theme/css/figl-home.css", content)
 
-    def test_dashboard_hooks_still_rendered_for_members(self):
+    def test_dashboard_panels_still_rendered(self):
         self.client.force_login(self.member)
         response = self.client.get(reverse("authentication:dashboard"))
         self.assertTemplateUsed(response, "authentication/dashboard_characters.html")
         self.assertTemplateUsed(response, "authentication/dashboard_groups.html")
-        self.assertTemplateNotUsed(response, "allianceauth/admin-status/include.html")
-        self.assertNotIn("Secret Ops", response.content.decode())
+        content = response.content.decode()
+        self.assertNotIn("test-officer-panel", content)
+        self.assertNotIn("Secret Ops", content)
 
-    # The admin panel calls GitLab (releases, announcements) and Redis (task stats)
-    @patch(ADMIN_STATUS + "._current_notifications", return_value={})
-    @patch(ADMIN_STATUS + "._current_version_summary", return_value={})
-    @patch(ADMIN_STATUS + "._celery_stats", return_value={})
-    def test_admin_dashboard_hooks_shown_to_superusers(self, *_mocks):
-        self.client.force_login(self.admin)
+    def test_restricted_panels_follow_their_own_checks(self):
+        self.client.force_login(self.officer)
         response = self.client.get(reverse("authentication:dashboard"))
-        self.assertTemplateUsed(response, "allianceauth/admin-status/include.html")
-        self.assertTemplateUsed(response, "allianceauth/admin-status/esi_check.html")
+        self.assertIn('id="test-officer-panel"', response.content.decode())
+
+    def test_superuser_dashboard_renders(self):
+        self.client.force_login(self.admin)
+        with _offline_admin_status():
+            response = self.client.get(reverse("authentication:dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('id="test-officer-panel"', response.content.decode())
 
     @override_settings(FIGL_ENABLE_EVE_TIME=False)
     def test_clock_hidden_when_disabled(self):

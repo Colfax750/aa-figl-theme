@@ -39,18 +39,32 @@ def _menu_hooks() -> dict:
     return hooks
 
 
+def _user_has_access(item: MenuItem, user) -> bool:
+    """
+    Apply the per-item permissions an admin can set on menu links.
+
+    Alliance Auth 5 added MenuItem.permissions / user_has_access(); the side menu
+    checks it for link items. Older versions have no such restriction.
+    """
+    check = getattr(item, "user_has_access", None)
+    return check(user) if check else True
+
+
 def _render_item(request: HttpRequest, item: MenuItem, hooks: dict) -> str:
     """
     Render one menu item as a launcher card, or "" if the user can't see it.
 
     App items are rendered through their own MenuItemHook.render(), exactly like
     the side menu, so each app's permission check (returning "") is respected.
+    Link items honour the permissions an admin set on them (Alliance Auth 5+).
     """
     if item.is_app_item:
         hook = hooks.get(item.hook_hash)
         if hook is None:
             return ""  # app was removed but its menu row hasn't been synced yet
     else:
+        if not _user_has_access(item, request.user):
+            return ""
         hook = item.to_hook_obj()
 
     hook.template = LAUNCHER_ITEM_TEMPLATE
