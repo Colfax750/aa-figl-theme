@@ -114,6 +114,11 @@
                         {% endblock %}
 
                         {% if user.is_authenticated %}
+                            {% figl_impersonation_active as impersonating %}
+                            {% if impersonating %}
+                                {% include 'impersonate/nav-item.html' %}
+                            {% endif %}
+
                             {% include 'menu/menu-notification-block.html' %}
                         {% endif %}
                     </ul>
@@ -132,6 +137,7 @@
 
             <div class="nav-padding col flex-nowrap vh-100 overflow-auto">
                 <div class="my-3">
+                    {% figl_impersonation_banner %}
                     {% include 'allianceauth/messages-bs5.html' %}
 
                     {% block content %}

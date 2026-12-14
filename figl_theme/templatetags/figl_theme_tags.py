@@ -9,7 +9,38 @@ from django.urls import NoReverseMatch, reverse
 from figl_theme import app_settings
 from figl_theme.home import build_launcher
 
+# User impersonation template tags exist from Alliance Auth 5
+try:
+    # Alliance Auth
+    from allianceauth.templatetags import aa_impersonate
+except ImportError:  # Alliance Auth 4
+    aa_impersonate = None
+
 register = template.Library()
+
+
+@register.simple_tag(takes_context=True)
+def figl_impersonation_active(context) -> bool:
+    """
+    Return whether an admin is impersonating the current user (Alliance Auth 5+).
+
+    Wraps AA's own ``impersonation_active`` tag; always False on Alliance Auth 4.
+    """
+    if aa_impersonate is None:
+        return False
+    return aa_impersonate.impersonation_active(context)
+
+
+@register.simple_tag(takes_context=True)
+def figl_impersonation_banner(context) -> str:
+    """
+    Render AA's "you are impersonating" banner, or nothing (Alliance Auth 5+).
+
+    Wraps AA's own ``impersonation_banner`` tag; always empty on Alliance Auth 4.
+    """
+    if aa_impersonate is None:
+        return ""
+    return aa_impersonate.impersonation_banner(context)
 
 
 @register.simple_tag(takes_context=True)

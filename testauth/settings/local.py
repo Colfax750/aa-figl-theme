@@ -103,6 +103,9 @@ if find_spec("allianceauth.admin_status") is not None:  # added in AA 5
         INSTALLED_APPS.index("allianceauth.authentication"), "allianceauth.admin_status"
     )
 
+if find_spec("allianceauth.impersonate") is not None:  # optional app in AA 5
+    INSTALLED_APPS += ["hijack", "allianceauth.impersonate"]
+
 if hasattr(import_module("allianceauth.middleware"), "DeviceDetectionMiddleware"):
     MIDDLEWARE.insert(
         MIDDLEWARE.index(

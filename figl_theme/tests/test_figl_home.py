@@ -5,6 +5,7 @@ Figl Theme home page tests: the launcher on Alliance Auth's dashboard
 # Standard Library
 from contextlib import ExitStack
 from importlib import import_module
+from importlib.util import find_spec
 from unittest import skipUnless
 from unittest.mock import patch
 
@@ -23,6 +24,7 @@ from allianceauth.tests.auth_utils import AuthUtils
 
 # AA Figl Theme
 from figl_theme.home import build_launcher
+from figl_theme.templatetags import figl_theme_tags
 
 GATED_PERM = "auth.view_user"
 # AA 4 / AA 5 locations of the admin panel template tags
@@ -258,3 +260,39 @@ class TestDashboardOverride(LauncherTestCase):
         self.assertEqual(self.client.get("/figl_theme/").status_code, 404)
         texts = [fn().text for fn in hooks.get_hooks("menu_item_hook")]
         self.assertNotIn("Home", texts)
+
+
+@skipUnless(
+    find_spec("allianceauth.impersonate"), "impersonation needs Alliance Auth 5+"
+)
+class TestImpersonationNotice(LauncherTestCase):
+    """The theme's page template shows AA 5's impersonation notice."""
+
+    def _get_dashboard(self, impersonated: bool):
+        self.client.force_login(self.member)
+        if impersonated:
+            # Alliance Auth's impersonation stores the admin's pk in this session key
+            session = self.client.session
+            session["hijack_history"] = [str(self.admin.pk)]
+            session.save()
+        return self.client.get(reverse("authentication:dashboard")).content.decode()
+
+    def test_notice_shown_while_impersonating(self):
+        content = self._get_dashboard(impersonated=True)
+        self.assertIn('id="impersonation-banner"', content)
+        self.assertIn(reverse("impersonate:stop"), content)
+        self.assertIn('href="#impersonation-banner"', content)  # top bar icon
+
+    def test_no_notice_normally(self):
+        content = self._get_dashboard(impersonated=False)
+        self.assertNotIn("impersonation-banner", content)
+
+
+class TestImpersonationTagsWithoutAA5(TestCase):
+    """On Alliance Auth 4 the theme's impersonation tags do nothing."""
+
+    def test_tags_are_inert_without_aa_impersonate(self):
+        context = {"request": RequestFactory().get("/")}
+        with patch.object(figl_theme_tags, "aa_impersonate", None):
+            self.assertFalse(figl_theme_tags.figl_impersonation_active(context))
+            self.assertEqual(figl_theme_tags.figl_impersonation_banner(context), "")

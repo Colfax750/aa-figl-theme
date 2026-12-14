@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - On Alliance Auth 5, menu links restricted to certain permissions in the admin are hidden from the launcher for users without them, as in the side menu
 - Tests run on Alliance Auth 4 and 5
 
+### Fixed
+
+- On Alliance Auth 5, the theme's page template now shows AA's impersonation notice (top bar icon and "You are impersonating" banner with a Stop button) while an admin is impersonating a user
+
 ## [0.0.1] - 2026-2-8
 
 ### Added
