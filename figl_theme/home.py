@@ -1,88 +1,114 @@
-"""Build the home page (launcher) sections for a user."""
+"""Build the home page (launcher) from Alliance Auth's own side menu."""
 
 # Standard Library
-from urllib.parse import urlsplit
+from dataclasses import dataclass, field
 
 # Django
-from django.conf import settings
-from django.urls import Resolver404, resolve
+from django.http import HttpRequest
+from django.utils.safestring import mark_safe
+from django.utils.translation import gettext_lazy as _
 
-# AA Figl Theme
-from figl_theme import app_settings
+# Alliance Auth
+from allianceauth.hooks import get_hooks
+from allianceauth.menu.constants import DEFAULT_FOLDER_ICON_CLASSES
+from allianceauth.menu.core import menu_item_hooks, smart_sync
+from allianceauth.menu.models import MenuItem
+
+LAUNCHER_ITEM_TEMPLATE = "figl_theme/home/launcher_item.html"
 
 SECTION_COLORS = ("teal", "info", "danger", "warning", "violet", "muted")
 
 
-def get_home_sections() -> list:
-    """Return the configured home sections (re-read so override_settings works)."""
-    return getattr(settings, "FIGL_HOME_SECTIONS", app_settings.FIGL_HOME_SECTIONS)
+@dataclass
+class LauncherSection:
+    """A group of launcher cards: a menu folder, or the top-level items."""
+
+    id: str
+    name: str
+    icon: str
+    color: str = "teal"
+    items: list = field(default_factory=list)
 
 
-def _is_external(url: str) -> bool:
-    return bool(urlsplit(url).netloc)
+def _menu_hooks() -> dict:
+    """Return the registered menu item hooks, keyed like AA's MenuItem.hook_hash."""
+    hooks = {}
+    for hook_fn in get_hooks("menu_item_hook"):
+        hook = hook_fn()
+        hooks[menu_item_hooks.generate_hash(hook)] = hook
+    return hooks
 
 
-def _resolves(path: str) -> bool:
-    """True when a site path is served by an installed app."""
-    try:
-        resolve(urlsplit(path).path)
-    except Resolver404:
-        return False
-    return True
-
-
-def build_home_sections(user, sections=None) -> list:
+def _render_item(request: HttpRequest, item: MenuItem, hooks: dict) -> str:
     """
-    Filter the configured sections down to what this user should see.
+    Render one menu item as a launcher card, or "" if the user can't see it.
 
-    - Site paths are kept only if they resolve (the app is installed).
-    - Absolute URLs are always kept and flagged as external.
-    - Items with a "perm" are kept only if the user has it.
-    - Sections with no remaining items are dropped.
+    App items are rendered through their own MenuItemHook.render(), exactly like
+    the side menu, so each app's permission check (returning "") is respected.
     """
-    if sections is None:
-        sections = get_home_sections()
+    if item.is_app_item:
+        hook = hooks.get(item.hook_hash)
+        if hook is None:
+            return ""  # app was removed but its menu row hasn't been synced yet
+    else:
+        hook = item.to_hook_obj()
 
-    result = []
-    for section in sections:
-        items = []
-        for item in section.get("items", []):
-            url = item.get("url", "")
-            if not url:
-                continue
+    hook.template = LAUNCHER_ITEM_TEMPLATE
+    # render() returns template output (already escaped); strip() drops SafeString
+    return mark_safe((hook.render(request) or "").strip())  # nosec B308 B703
 
-            perm = item.get("perm")
-            if perm and not user.has_perm(perm):
-                continue
 
-            external = _is_external(url)
-            if not external and not _resolves(url):
-                continue
+def build_launcher(request: HttpRequest) -> list:
+    """
+    Return the launcher sections the current user may see.
 
-            items.append(
-                {
-                    "label": item.get("label", ""),
-                    "url": url,
-                    "description": item.get("description", ""),
-                    "external": external,
-                    "host": (
-                        urlsplit(url).netloc.removeprefix("www.") if external else ""
-                    ),
-                }
-            )
+    Mirrors allianceauth.menu.templatetags.menu_menu_items.render_menu:
+    - hidden menu items are skipped,
+    - app items the user has no permission for are skipped,
+    - menu folders become sections, top-level items go in a "General" section,
+    - empty sections are dropped.
+    """
+    smart_sync.sync_menu()
+    hooks = _menu_hooks()
 
-        if not items:
+    general = LauncherSection(id="general", name=_("General"), icon="fa-solid fa-house")
+    folders = {}
+    order = []  # top-level order: folders by their position, general first
+
+    menu_items = [
+        item
+        for item in MenuItem.objects.order_by("order", "text")
+        if not item.is_hidden
+    ]
+
+    # Pass 1: top-level items and folders (in menu order)
+    for item in menu_items:
+        if item.is_child:
             continue
+        if item.is_folder:
+            folders[item.id] = LauncherSection(
+                id=f"folder-{item.id}",
+                name=item.text,
+                icon=item.classes or DEFAULT_FOLDER_ICON_CLASSES,
+            )
+            order.append(folders[item.id])
+            continue
+        html = _render_item(request, item, hooks)
+        if html:
+            general.items.append(html)
 
-        color = section.get("color", "teal")
-        result.append(
-            {
-                "id": section.get("id", ""),
-                "name": section.get("name", ""),
-                "icon": section.get("icon", "fa-solid fa-circle"),
-                "color": color if color in SECTION_COLORS else "teal",
-                "items": items,
-            }
-        )
+    # Pass 2: items inside folders (children of hidden folders are skipped)
+    for item in menu_items:
+        if not item.is_child or item.is_folder:
+            continue
+        section = folders.get(item.parent_id)
+        if section is None:
+            continue
+        html = _render_item(request, item, hooks)
+        if html:
+            section.items.append(html)
 
-    return result
+    sections = [s for s in [general, *order] if s.items]
+    for index, section in enumerate(sections):
+        section.color = SECTION_COLORS[index % len(SECTION_COLORS)]
+    return sections

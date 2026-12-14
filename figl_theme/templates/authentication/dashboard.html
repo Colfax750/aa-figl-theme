@@ -1,15 +1,15 @@
-{% extends 'figl_theme/base.html' %}
+{% extends 'allianceauth/base-bs5.html' %}
 
 {% load i18n %}
 {% load static %}
 {% load figl_theme_tags %}
 
 {% block page_title %}
-    {% translate "Home" %}
+    {% translate "Dashboard" %}
 {% endblock %}
 
 {% block header_nav_brand %}
-    {% translate "Home" %}
+    {% translate "Dashboard" %}
 {% endblock header_nav_brand %}
 
 {% block extra_css %}
@@ -19,10 +19,13 @@
     <link rel="stylesheet" href="{% static 'figl_theme/css/figl-home.css' %}">
 {% endblock %}
 
-{% block details %}
+{% block content %}
     {% figl_enable_eve_time as show_eve_time %}
     {% figl_header_links as header_links %}
-    <div class="figl-home">
+    {% figl_home_title as title %}
+    {% figl_home_tagline as tagline %}
+    {% figl_launcher as sections %}
+    <div class="allianceauth-figl-theme figl-home">
         <header class="figl-home-hero">
             <svg viewBox="0 0 1200 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                 <defs>
@@ -83,16 +86,7 @@
                     </h2>
                     <ul>
                         {% for item in section.items %}
-                            <li data-search="{{ item.label|lower }} {{ item.description|lower }}">
-                                <a href="{{ item.url }}"{% if item.external %} target="_blank" rel="noopener noreferrer"{% endif %}>
-                                    <span class="figl-home-dot" aria-hidden="true"></span>
-                                    <span>
-                                        <span class="figl-home-t" data-text="{{ item.label }}">{{ item.label }}</span>
-                                        <span class="figl-home-d" data-text="{{ item.description }}">{{ item.description }}</span>
-                                    </span>
-                                    {% if item.external %}<span class="figl-home-x">{{ item.host }} ↗</span>{% endif %}
-                                </a>
-                            </li>
+                            {{ item }}
                         {% endfor %}
                     </ul>
                 </section>
@@ -102,6 +96,12 @@
         <div class="figl-home-empty" id="figl-home-empty" hidden>
             <b>{% translate "No page matches that" %}</b>
             {% translate "Try a shorter word, or press Esc to clear the search." %}
+        </div>
+
+        <div class="row figl-home-hooks">
+            {% for dash in views %}
+                {{ dash|safe }}
+            {% endfor %}
         </div>
     </div>
 {% endblock %}

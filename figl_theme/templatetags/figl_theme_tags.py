@@ -7,8 +7,30 @@ from django.urls import NoReverseMatch, reverse
 
 # AA Figl Theme
 from figl_theme import app_settings
+from figl_theme.home import build_launcher
 
 register = template.Library()
+
+
+@register.simple_tag(takes_context=True)
+def figl_launcher(context) -> list:
+    """Return the home page launcher sections for the current user."""
+    request = context.get("request")
+    if request is None or not request.user.is_authenticated:
+        return []
+    return build_launcher(request)
+
+
+@register.simple_tag
+def figl_home_title() -> str:
+    """Return the home page banner title."""
+    return getattr(settings, "FIGL_HOME_TITLE", app_settings.FIGL_HOME_TITLE)
+
+
+@register.simple_tag
+def figl_home_tagline() -> str:
+    """Return the optional line under the home page banner title."""
+    return getattr(settings, "FIGL_HOME_TAGLINE", app_settings.FIGL_HOME_TAGLINE)
 
 
 @register.simple_tag

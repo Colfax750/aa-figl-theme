@@ -79,57 +79,20 @@ FIGL_LOGIN_BG_IMAGE_URL = "/static/figl_theme/img/login_poster.jpg"
 
 ## Home page
 
-The theme ships a home page (launcher) at `/figl_theme/`, linked as **Home** at the top of the sidebar. It shows a banner with the EVE clock and your header links, a search box (press `/` to focus it, Enter to open the first match, Esc to clear) and every auth page grouped by what you're trying to do.
+The theme restyles Alliance Auth's own home page, the **Dashboard** (`/dashboard/`, where members land after login), with a template override. It adds a banner with the EVE clock and your header links, a search box (press `/` to focus it, Enter to open the first match, Esc to clear) and a launcher with every page from the side menu. Below the launcher, the normal dashboard panels (characters, groups, admin status, ESI check and any panels from other apps) are shown as before.
 
-Any logged-in user can open it. Each link still enforces its own app's permissions.
+The launcher is built from Alliance Auth's side menu, so there is no list of links to maintain:
 
-- Links to site paths that don't resolve (the app isn't installed) are hidden automatically.
-- Links with a `perm` are only shown to users who have that permission.
-- Sections with nothing left to show are hidden.
+- **Sections are your menu folders.** Set them up in the AA admin under **Menu**. Items that aren't in a folder go in a **General** section.
+- **Items follow the side menu's rules.** Hidden items are skipped, each app decides who can see its own item (the same permission check as the side menu), and sections with nothing visible are hidden.
+- Menu links to other sites open in a new tab.
 
-To make it the page members land on after login, add this to `local.py`:
-
-```python
-LOGIN_REDIRECT_URL = "figl_theme:index"
-```
-
-Customize the heading and the sections in `local.py`:
+Customize the banner in `local.py`:
 
 ```python
 FIGL_HOME_TITLE = "Flying Dangerous"
 FIGL_HOME_TAGLINE = ""  # optional line under the title, hidden when empty
-
-# color: teal, info, danger, warning, violet or muted
-# icon: any Font Awesome 6 class
-FIGL_HOME_SECTIONS = [
-    {
-        "id": "fleet",
-        "name": "Fleet",
-        "icon": "fa-solid fa-jet-fighter",
-        "color": "info",
-        "items": [
-            {
-                "label": "Fleet Operations",
-                "url": "/optimer/",
-                "description": "Scheduled ops and form-up times",
-            },
-            {
-                "label": "Group Management",
-                "url": "/groupmanagement/requests/",
-                "description": "Approve group requests",
-                "perm": "auth.group_management",
-            },
-            {
-                "label": "Sov Timers",
-                "url": "https://sovtimers.winterco.org/",
-                "description": "Sovereignty timers",
-            },
-        ],
-    },
-]
 ```
-
-The default sections are in `figl_theme/app_settings.py` (`DEFAULT_FIGL_HOME_SECTIONS`).
 
 ## Notes
 

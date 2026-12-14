@@ -1,0 +1,17 @@
+{% load i18n %}
+{% translate item.text as label %}
+{% with external=item.url|slice:":4" %}
+    <li data-search="{{ label|lower }}">
+        <a href="{% if item.url_name %}{% url item.url_name %}{% else %}{{ item.url }}{% endif %}"{% if not item.url_name and external == "http" %} target="_blank" rel="noopener noreferrer"{% endif %}>
+            <i class="figl-home-item-ico {{ item.classes }}" aria-hidden="true"></i>
+            <span>
+                <span class="figl-home-t" data-text="{{ label }}">{{ label }}</span>
+            </span>
+            {% if item.count %}
+                <span class="badge text-bg-primary">{{ item.count }}</span>
+            {% elif not item.url_name and external == "http" %}
+                <span class="figl-home-x"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
+            {% endif %}
+        </a>
+    </li>
+{% endwith %}

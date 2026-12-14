@@ -237,6 +237,7 @@ CACHES = {
 SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
 
 DEBUG = True
+DISPLAY_DEBUG = True  # required by Alliance Auth 4.13+ (admin status panel)
 ALLOWED_HOSTS = ["*"]
 DATABASES = {
     "default": {
